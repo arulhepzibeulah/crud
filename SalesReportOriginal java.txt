@@ -1,0 +1,533 @@
+/*
+ * SalesReportOriginal.java
+ *
+ * Created on Sep 19, 2025, 1:56:30 PM
+ *
+ * Copyright © 2007-2009 InfoMindz R&D Sdn. Bhd.
+ * All Rights Reserved.
+ *
+ * This software is the confidential and proprietary information of
+ * InfoMindz R&D Sdn. Bhd.("Confidential Information"). You shall
+ * not disclose such Confidential Information and shall use it only
+ * in accordance with the terms of the license agreement you entered
+ * into with InfoMindz.
+ */
+package com.infomindz.myestate.pl.wws;
+
+import com.infomindz.myestate.pl.bundles.MyestateBundleProperties;
+import com.infomindz.platform.pl.GenericManagedBean;
+import jakarta.enterprise.context.SessionScoped;
+import jakarta.faces.model.SelectItem;
+import jakarta.inject.Named;
+import java.io.File;
+import java.io.IOException;
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.FilenameUtils;
+import org.apache.commons.lang3.StringUtils;
+import org.apache.log4j.Logger;
+import org.primefaces.event.FileUploadEvent;
+import org.primefaces.model.file.UploadedFile;
+
+/**
+ * @since 2.0
+ * @author hepzi
+ */
+@Named("SalesReport")
+@SessionScoped
+public class SalesReport extends GenericManagedBean implements Serializable
+{
+  private String fileName;
+    private boolean tableRendered;
+    private boolean filedsDisable;
+    private boolean editRendered;
+    private String Name;
+    
+    private String studentNameErrorMsg;
+    private String studentRollNoErrorMsg;
+    private String studentphnumberErrorMsg;
+    private String studentStandardErrorMsg;
+    private String studentDobErrorMsg;
+    private String studentGenderErrorMsg;
+    private String studentFileErrorMsg;
+    private String fileuploadErrorMsg;
+    private int rowIndex;
+    
+    private List<StudentFormBean> studentBeanList;
+    private List<SelectItem> standardSelectionList;
+    
+    private StudentFormBean studenTO;
+    
+    private final Logger logger = Logger.getLogger(getClass());
+    
+    public void initializePageAttributes()
+    {
+        studentNameErrorMsg = null;
+        studentRollNoErrorMsg = null;
+        studentphnumberErrorMsg = null;
+        studentDobErrorMsg = null;
+        studentGenderErrorMsg = null;
+        studentFileErrorMsg = null;
+        studentStandardErrorMsg = null;
+        
+        filedsDisable = false;
+        editRendered = false;
+        fileName = null;
+        
+        tableRendered = true;
+        studenTO = new StudentFormBean();
+        studentBeanList = new ArrayList<>(1);
+        standardSelectionList = new ArrayList<>(1);
+        
+        standardSelectionList.add(new SelectItem(null, "Select Course"));
+        standardSelectionList.add(new SelectItem("Bsc IT"));
+        standardSelectionList.add(new SelectItem("Msc IT"));
+        standardSelectionList.add(new SelectItem("Bsc SS"));
+        standardSelectionList.add(new SelectItem("Msc SS"));
+        
+        logger.info("initializePageAttributes *****************");
+    }
+  
+    
+    public void createButtonAction()
+    {
+        tableRendered = false;
+        filedsDisable = false;
+        editRendered = false;
+        studenTO = new StudentFormBean();
+    }
+    
+    
+    public void saveButtonAction() {
+    if (validateFields()) {
+        if (studenTO.getFileupload() != null)
+        {
+            fileName = FilenameUtils.getName(studenTO.getFileupload().getFileName());
+            studenTO.setFileName(fileName);
+
+        }
+        if (editRendered) {
+            studentBeanList.set(rowIndex, studenTO);
+            showToastNotification(MyestateBundleProperties.TOASTR_SUCCESS, "Updated Successfully");
+        } else {
+            studentBeanList.add(studenTO);
+            showToastNotification(MyestateBundleProperties.TOASTR_SUCCESS, "Created Successfully");
+        }
+
+        tableRendered = true;
+    } else {
+        showToastNotification(MyestateBundleProperties.TOASTR_ERROR, "Invalid input");
+    }
+    
+}
+    
+    
+    public void handleFileUpload(FileUploadEvent event)
+    {
+        UploadedFile uploadedFile = event.getFile();
+        String fileName = FilenameUtils.getName(uploadedFile.getFileName());
+
+        // Define where to save (you can change this path)
+        String uploadDir = "/home/hepzi/Documents/fileTask"; // or "C:/uploads/" on Windows
+        
+
+        try
+        {
+            // Create folder if not exists
+            File targetFolder = new File(uploadDir);
+            
+            logger.info("targetFolder=>"+targetFolder);
+
+            if (!targetFolder.exists())
+            {
+                targetFolder.mkdirs();
+            }
+
+            // Save the uploaded file to that folder
+            File targetFile = new File(targetFolder, fileName);
+            FileUtils.copyInputStreamToFile(uploadedFile.getInputStream(), targetFile);
+
+            // Store details in your student object
+            studenTO.setFileupload(uploadedFile);
+            studenTO.setFileName(fileName);
+
+            logger.info("File uploaded successfully: " + targetFile.getAbsolutePath());
+            showToastNotification(MyestateBundleProperties.TOASTR_SUCCESS, "File uploaded successfully!");
+
+        }
+        catch (IOException e)
+        {
+            logger.error("Error saving uploaded file: " + e.getMessage(), e);
+            showToastNotification(MyestateBundleProperties.TOASTR_ERROR, "File upload failed!");
+        }
+    }
+    
+
+    
+    public void editButtonAction(boolean isEdit)
+    {
+        studentNameErrorMsg = null;
+        studentRollNoErrorMsg = null;
+        studentphnumberErrorMsg = null;
+        studentStandardErrorMsg = null;
+        studentDobErrorMsg = null;
+        
+        tableRendered = false;
+        filedsDisable = !isEdit;//E-false  V-True
+        editRendered = isEdit;//E-true  V-false
+        
+        StudentFormBean studentFormBean = studentBeanList.get(rowIndex);
+        studenTO = studentFormBean;
+    }
+    
+    public void backButtonAction()
+    {
+        tableRendered = true;
+        filedsDisable = false;
+        editRendered = false;
+    }
+    
+    public void deleteButtonAction()
+    {
+        executeScriptInPrimefaces("showHideDialog('#deleteModalImgId');");
+    }
+    
+    public void confirmDeleteAction()
+    {
+        studentBeanList.remove(rowIndex);
+        executeScriptInPrimefaces("showHideDialog('#closeModalId')");
+    }
+    
+    public boolean validateFields()
+    {
+        studentNameErrorMsg = null;
+        studentRollNoErrorMsg = null;
+        studentphnumberErrorMsg = null;
+        studentStandardErrorMsg = null;
+        studentDobErrorMsg = null;
+        studentFileErrorMsg = null;
+        
+        boolean isValid = true;
+        if (StringUtils.isBlank(studenTO.getStudentname()))
+        {
+            studentNameErrorMsg = "input should not be empty";
+            isValid = false;
+        }
+        if (StringUtils.isBlank(studenTO.getRollno()))
+        {
+            studentRollNoErrorMsg = "input should not be empty";
+            isValid = false;
+        }
+        if (StringUtils.isBlank(String.valueOf(studenTO.getPhnum())))
+        {
+            studentphnumberErrorMsg = "input should not be empty";
+            isValid = false;
+        }
+        if (studenTO.getDob() == null)
+        {
+            studentDobErrorMsg = "Date of birth cannot be empty";
+            isValid = false;
+        }
+        else
+        {
+            Date today = new Date();
+            if (studenTO.getDob().after(today))
+            {
+                studentDobErrorMsg = "Date of birth cannot be in the future";
+                isValid = false;
+            }
+        }
+        
+        if (StringUtils.isBlank(studenTO.getStandard()))
+        {
+            studentStandardErrorMsg = "input should not be empty";
+            isValid = false;
+        }
+        if (StringUtils.isBlank(studenTO.getFileName()))
+        {
+            studentFileErrorMsg = "input should not be empty";
+            isValid = false;
+        }
+        
+        return isValid;
+    }
+
+    /**
+     * @return the tableRendered
+     */
+    public boolean isTableRendered()
+    {
+        return tableRendered;
+    }
+
+    /**
+     * @param tableRendered the tableRendered to set
+     */
+    public void setTableRendered(boolean tableRendered)
+    {
+        this.tableRendered = tableRendered;
+    }
+
+    /**
+     * @return the studenTO
+     */
+    public StudentFormBean getStudenTO()
+    {
+        return studenTO;
+    }
+
+    /**
+     * @param studenTO the studenTO to set
+     */
+    public void setStudenTO(StudentFormBean studenTO)
+    {
+        this.studenTO = studenTO;
+    }
+
+    /**
+     * @return the studentBeanList
+     */
+    public List<StudentFormBean> getStudentBeanList()
+    {
+        return studentBeanList;
+    }
+
+    /**
+     * @param studentBeanList the studentBeanList to set
+     */
+    public void setStudentBeanList(List<StudentFormBean> studentBeanList)
+    {
+        this.studentBeanList = studentBeanList;
+    }
+
+    /**
+     * @return the studentNameErrorMsg
+     */
+    public String getStudentNameErrorMsg()
+    {
+        return studentNameErrorMsg;
+    }
+
+    /**
+     * @param studentNameErrorMsg the studentNameErrorMsg to set
+     */
+    public void setStudentNameErrorMsg(String studentNameErrorMsg)
+    {
+        this.studentNameErrorMsg = studentNameErrorMsg;
+    }
+
+    /**
+     * @return the studentRollNoErrorMsg
+     */
+    public String getStudentRollNoErrorMsg()
+    {
+        return studentRollNoErrorMsg;
+    }
+
+    /**
+     * @param studentRollNoErrorMsg the studentRollNoErrorMsg to set
+     */
+    public void setStudentRollNoErrorMsg(String studentRollNoErrorMsg)
+    {
+        this.studentRollNoErrorMsg = studentRollNoErrorMsg;
+    }
+
+    /**
+     * @return the studentphnumberErrorMsg
+     */
+    public String getStudentphnumberErrorMsg()
+    {
+        return studentphnumberErrorMsg;
+    }
+
+    /**
+     * @param studentphnumberErrorMsg the studentphnumberErrorMsg to set
+     */
+    public void setStudentphnumberErrorMsg(String studentphnumberErrorMsg)
+    {
+        this.studentphnumberErrorMsg = studentphnumberErrorMsg;
+    }
+
+    /**
+     * @return the studentGenderErrorMsg
+     */
+    public String getStudentGenderErrorMsg()
+    {
+        return studentGenderErrorMsg;
+    }
+
+    /**
+     * @param studentGenderErrorMsg the studentGenderErrorMsg to set
+     */
+    public void setStudentGenderErrorMsg(String studentGenderErrorMsg)
+    {
+        this.studentGenderErrorMsg = studentGenderErrorMsg;
+    }
+
+    /**
+     * @return the studentDobErrorMsg
+     */
+    public String getStudentDobErrorMsg()
+    {
+        return studentDobErrorMsg;
+    }
+
+    /**
+     * @param studentDobErrorMsg the studentDobErrorMsg to set
+     */
+    public void setStudentDobErrorMsg(String studentDobErrorMsg)
+    {
+        this.studentDobErrorMsg = studentDobErrorMsg;
+    }
+
+    /**
+     * @return the studentClassErrorMsg
+     */
+    
+
+    /**
+     * @return the studentFileErrorMsg
+     */
+    public String getStudentFileErrorMsg()
+    {
+        return studentFileErrorMsg;
+    }
+
+    /**
+     * @param studentFileErrorMsg the studentFileErrorMsg to set
+     */
+    public void setStudentFileErrorMsg(String studentFileErrorMsg)
+    {
+        this.studentFileErrorMsg = studentFileErrorMsg;
+    }
+
+    /**
+     * @return the standardSelectionList
+     */
+    public List<SelectItem> getStandardSelectionList()
+    {
+        return standardSelectionList;
+    }
+
+    /**
+     * @param standardSelectionList the standardSelectionList to set
+     */
+    public void setStandardSelectionList(List<SelectItem> standardSelectionList)
+    {
+        this.standardSelectionList = standardSelectionList;
+    }
+
+    /**
+     * @return the filedsDisable
+     */
+    public boolean isFiledsDisable()
+    {
+        return filedsDisable;
+    }
+
+    /**
+     * @param filedsDisable the filedsDisable to set
+     */
+    public void setFiledsDisable(boolean filedsDisable)
+    {
+        this.filedsDisable = filedsDisable;
+    }
+
+    /**
+     * @return the rowIndex
+     */
+    public int getRowIndex()
+    {
+        return rowIndex;
+    }
+
+    /**
+     * @param rowIndex the rowIndex to set
+     */
+    public void setRowIndex(int rowIndex)
+    {
+        this.rowIndex = rowIndex;
+    }
+
+    /**
+     * @return the studentStandardErrorMsg
+     */
+    public String getStudentStandardErrorMsg()
+    {
+        return studentStandardErrorMsg;
+    }
+
+    /**
+     * @param studentStandardErrorMsg the studentStandardErrorMsg to set
+     */
+    public void setStudentStandardErrorMsg(String studentStandardErrorMsg)
+    {
+        this.studentStandardErrorMsg = studentStandardErrorMsg;
+    }
+
+    /**
+     * @return the editRendered
+     */
+    public boolean isEditRendered()
+    {
+        return editRendered;
+    }
+
+    /**
+     * @param editRendered the editRendered to set
+     */
+    public void setEditRendered(boolean editRendered)
+    {
+        this.editRendered = editRendered;
+    }
+
+    /**
+     * @return the fileuploadErrorMsg
+     */
+    public String getFileuploadErrorMsg()
+    {
+        return fileuploadErrorMsg;
+    }
+
+    /**
+     * @param fileuploadErrorMsg the fileuploadErrorMsg to set
+     */
+    public void setFileuploadErrorMsg(String fileuploadErrorMsg)
+    {
+        this.fileuploadErrorMsg = fileuploadErrorMsg;
+    }
+
+    /**
+     * @return the Name
+     */
+    public String getName()
+    {
+        return Name;
+    }
+
+    /**
+     * @param Name the Name to set
+     */
+    public void setName(String Name)
+    {
+        this.Name = Name;
+    }
+
+    /**
+     * @return the fileName
+     */
+   
+    
+
+    /**
+     * @return the uploadedFiles
+     */
+    
+    
+
+
+}
+

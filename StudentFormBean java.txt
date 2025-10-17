@@ -1,0 +1,172 @@
+/**
+ * StudentFormBean.java
+ * Created on Oct 8, 2025 12:06:29 PM
+ *
+ * Copyright © 2025 InfoMindz R&D, SDN BHD.
+ * All Rights Reserved.
+ *
+ * This software is the confidential and proprietary information of
+ * InfoMindz R&D, SDN BHD.("Confidential Information"). You shall
+ * not disclose such Confidential Information and shall use it only
+ * in accordance with the terms of the license agreement you entered
+ * into with InfoMindz.
+ */
+
+package com.infomindz.myestate.pl.wws;
+import java.util.Date;
+import java.util.List;
+import org.primefaces.model.file.UploadedFile;
+
+/**
+ *
+ * @since 2.0
+ * @author hepzi
+ */
+/**
+ * **************** Modification History *******************
+ *
+ * Modified On          :   
+ * Modifications Since  :   
+ * Modified By          :   
+ * Modifications Done   :   
+ *
+ * **************** End of Modification History ************
+ */
+
+
+public class StudentFormBean
+{
+    private String fileName;
+    private String studentname;
+    private String Rollno;
+    private String phnum;
+    private String gender;
+    private Date dob;
+    private UploadedFile fileupload;
+    private List<String> hobbies;
+    private String standard;
+
+    public String getStudentname()
+    {
+        return studentname;
+    }
+
+    public void setStudentname(String studentname)
+    {
+        this.studentname = studentname;
+    }
+
+    public String getRollno()
+    {
+        return Rollno;
+    }
+
+    public void setRollno(String Rollno)
+    {
+        this.Rollno = Rollno;
+    }
+
+    public String getPhnum()
+    {
+        return phnum;
+    }
+
+    public void setPhnum(String phnum)
+    {
+        this.phnum = phnum;
+    }
+
+    public String getGender()
+    {
+        return gender;
+    }
+
+    public void setGender(String gender)
+    {
+        this.gender = gender;
+    }
+
+    public Date getDob()
+    {
+        return dob;
+    }
+
+    public void setDob(Date dob)
+    {
+        this.dob = dob;
+    }
+    /**
+     * @return the hobbies
+     */
+    public List<String> getHobbies()
+    {
+        return hobbies;
+    }
+
+    /**
+     * @param hobbies the hobbies to set
+     */
+    public void setHobbies(List<String> hobbies)
+    {
+        this.hobbies = hobbies;
+    }
+
+    /**
+     * @return the standard
+     */
+    public String getStandard()
+    {
+        return standard;
+    }
+
+    /**
+     * @param standard the standard to set
+     */
+    public void setStandard(String standard)
+    {
+        this.standard = standard;
+    }
+
+    
+    
+
+    
+
+    /**
+     * @return the fileupload
+     */
+    public UploadedFile getFileupload()
+    {
+        return fileupload;
+    }
+
+    /**
+     * @param fileupload the fileupload to set
+     */
+    public void setFileupload(UploadedFile fileupload)
+    {
+        this.fileupload = fileupload;
+    }
+
+    /**
+     * @return the fileName
+     */
+    public String getFileName()
+    {
+        return fileName;
+    }
+
+    /**
+     * @param fileName the fileName to set
+     */
+    public void setFileName(String fileName)
+    {
+        this.fileName = fileName;
+    }
+
+  
+
+
+
+}
+
